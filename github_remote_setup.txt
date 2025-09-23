@@ -1,0 +1,23 @@
+GitHubでリモートリポジトリを作成する手順
+
+1. ブラウザで https://github.com/new を開く。
+   - 所有者 (Owner) を自分のアカウントに設定し、Repository name に codextest と入力。
+   - Public/Private を選択し、空のリポジトリにする場合は README などの自動生成はオフのままにする。
+   - 「Create repository」をクリック。
+
+2. 作成後に表示されるリモート URL を控える。
+   - HTTPS 例: https://github.com/<your-account>/codextest.git
+   - SSH 例: git@github.com:<your-account>/codextest.git
+
+3. ローカルリポジトリ (c:\Users\user\codex\codextest) でリモートを追加。
+   git remote add origin <リモートURL>
+
+4. 設定を確認。
+   git remote -v
+
+5. 初回コミットがまだ無い場合は、README を作るなどしてコミットし push する。
+   echo "# codextest" > README.md
+   git add README.md
+   git commit -m "Initial commit"
+   git push -u origin main
+   ※ ブランチ名が main 以外の場合は置き換える。
