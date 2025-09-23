@@ -1,0 +1,7 @@
+これまでの作業まとめ
+
+1. `git init` 済みの `codextest` リポジトリに GitHub のリモート `https://github.com/nhirolab/codextest.git` を追加。
+2. リモートとローカルの追跡ブランチを `main` に統一し、`github_remote_setup.txt` に手順を記録してコミット。
+3. 適当なテキストとして `random_note.txt` を作成し、`Add random note` コミットで push。
+
+現在、ローカルと GitHub 上の `main` ブランチは同期済み。
