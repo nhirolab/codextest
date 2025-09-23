@@ -1,7 +1,7 @@
-‚±‚ê‚Ü‚Å‚Ìì‹Æ‚Ü‚Æ‚ß
+ã“ã‚Œã¾ã§ã®ä½œæ¥­ã¾ã¨ã‚
 
-1. `git init` Ï‚İ‚Ì `codextest` ƒŠƒ|ƒWƒgƒŠ‚É GitHub ‚ÌƒŠƒ‚[ƒg `https://github.com/nhirolab/codextest.git` ‚ğ’Ç‰ÁB
-2. ƒŠƒ‚[ƒg‚Æƒ[ƒJƒ‹‚Ì’ÇÕƒuƒ‰ƒ“ƒ`‚ğ `main` ‚É“ˆê‚µA`github_remote_setup.txt` ‚Éè‡‚ğ‹L˜^‚µ‚ÄƒRƒ~ƒbƒgB
-3. “K“–‚ÈƒeƒLƒXƒg‚Æ‚µ‚Ä `random_note.txt` ‚ğì¬‚µA`Add random note` ƒRƒ~ƒbƒg‚Å pushB
+1. `git init` æ¸ˆã¿ã® `codextest` ãƒªãƒã‚¸ãƒˆãƒªã« GitHub ã®ãƒªãƒ¢ãƒ¼ãƒˆ `https://github.com/nhirolab/codextest.git` ã‚’è¿½åŠ ã€‚
+2. ãƒªãƒ¢ãƒ¼ãƒˆã¨ãƒ­ãƒ¼ã‚«ãƒ«ã®è¿½è·¡ãƒ–ãƒ©ãƒ³ãƒã‚’ `main` ã«çµ±ä¸€ã—ã€`github_remote_setup.txt` ã«æ‰‹é †ã‚’è¨˜éŒ²ã—ã¦ã‚³ãƒŸãƒƒãƒˆã€‚
+3. é©å½“ãªãƒ†ã‚­ã‚¹ãƒˆã¨ã—ã¦ `random_note.txt` ã‚’ä½œæˆã—ã€`Add random note` ã‚³ãƒŸãƒƒãƒˆã§ pushã€‚
 
-Œ»İAƒ[ƒJƒ‹‚Æ GitHub ã‚Ì `main` ƒuƒ‰ƒ“ƒ`‚Í“¯ŠúÏ‚İB
+ç¾åœ¨ã€ãƒ­ãƒ¼ã‚«ãƒ«ã¨ GitHub ä¸Šã® `main` ãƒ–ãƒ©ãƒ³ãƒã¯åŒæœŸæ¸ˆã¿ã€‚

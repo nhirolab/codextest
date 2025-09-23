@@ -1,23 +1,23 @@
-GitHub‚ÅƒŠƒ‚[ƒgƒŠƒ|ƒWƒgƒŠ‚ğì¬‚·‚éè‡
+GitHubã§ãƒªãƒ¢ãƒ¼ãƒˆãƒªãƒã‚¸ãƒˆãƒªã‚’ä½œæˆã™ã‚‹æ‰‹é †
 
-1. ƒuƒ‰ƒEƒU‚Å https://github.com/new ‚ğŠJ‚­B
-   - Š—LÒ (Owner) ‚ğ©•ª‚ÌƒAƒJƒEƒ“ƒg‚Éİ’è‚µARepository name ‚É codextest ‚Æ“ü—ÍB
-   - Public/Private ‚ğ‘I‘ğ‚µA‹ó‚ÌƒŠƒ|ƒWƒgƒŠ‚É‚·‚éê‡‚Í README ‚È‚Ç‚Ì©“®¶¬‚ÍƒIƒt‚Ì‚Ü‚Ü‚É‚·‚éB
-   - uCreate repositoryv‚ğƒNƒŠƒbƒNB
+1. ãƒ–ãƒ©ã‚¦ã‚¶ã§ https://github.com/new ã‚’é–‹ãã€‚
+   - æ‰€æœ‰è€… (Owner) ã‚’è‡ªåˆ†ã®ã‚¢ã‚«ã‚¦ãƒ³ãƒˆã«è¨­å®šã—ã€Repository name ã« codextest ã¨å…¥åŠ›ã€‚
+   - Public/Private ã‚’é¸æŠã—ã€ç©ºã®ãƒªãƒã‚¸ãƒˆãƒªã«ã™ã‚‹å ´åˆã¯ README ãªã©ã®è‡ªå‹•ç”Ÿæˆã¯ã‚ªãƒ•ã®ã¾ã¾ã«ã™ã‚‹ã€‚
+   - ã€ŒCreate repositoryã€ã‚’ã‚¯ãƒªãƒƒã‚¯ã€‚
 
-2. ì¬Œã‚É•\¦‚³‚ê‚éƒŠƒ‚[ƒg URL ‚ğT‚¦‚éB
-   - HTTPS —á: https://github.com/<your-account>/codextest.git
-   - SSH —á: git@github.com:<your-account>/codextest.git
+2. ä½œæˆå¾Œã«è¡¨ç¤ºã•ã‚Œã‚‹ãƒªãƒ¢ãƒ¼ãƒˆ URL ã‚’æ§ãˆã‚‹ã€‚
+   - HTTPS ä¾‹: https://github.com/<your-account>/codextest.git
+   - SSH ä¾‹: git@github.com:<your-account>/codextest.git
 
-3. ƒ[ƒJƒ‹ƒŠƒ|ƒWƒgƒŠ (c:\Users\user\codex\codextest) ‚ÅƒŠƒ‚[ƒg‚ğ’Ç‰ÁB
-   git remote add origin <ƒŠƒ‚[ƒgURL>
+3. ãƒ­ãƒ¼ã‚«ãƒ«ãƒªãƒã‚¸ãƒˆãƒª (c:\Users\user\codex\codextest) ã§ãƒªãƒ¢ãƒ¼ãƒˆã‚’è¿½åŠ ã€‚
+   git remote add origin <ãƒªãƒ¢ãƒ¼ãƒˆURL>
 
-4. İ’è‚ğŠm”FB
+4. è¨­å®šã‚’ç¢ºèªã€‚
    git remote -v
 
-5. ‰‰ñƒRƒ~ƒbƒg‚ª‚Ü‚¾–³‚¢ê‡‚ÍAREADME ‚ğì‚é‚È‚Ç‚µ‚ÄƒRƒ~ƒbƒg‚µ push ‚·‚éB
+5. åˆå›ã‚³ãƒŸãƒƒãƒˆãŒã¾ã ç„¡ã„å ´åˆã¯ã€README ã‚’ä½œã‚‹ãªã©ã—ã¦ã‚³ãƒŸãƒƒãƒˆã— push ã™ã‚‹ã€‚
    echo "# codextest" > README.md
    git add README.md
    git commit -m "Initial commit"
    git push -u origin main
-   ¦ ƒuƒ‰ƒ“ƒ`–¼‚ª main ˆÈŠO‚Ìê‡‚Í’u‚«Š·‚¦‚éB
+   â€» ãƒ–ãƒ©ãƒ³ãƒåãŒ main ä»¥å¤–ã®å ´åˆã¯ç½®ãæ›ãˆã‚‹ã€‚
