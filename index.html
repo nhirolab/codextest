@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>なぎかぜ研究所 - 作業状況ボード</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>">
+<style>
+  :root{
+    --bg: #fbf6ec;
+    --panel: #fffdf7;
+    --panel-border: #e9d9bd;
+    --ink: #4a3f35;
+    --ink-soft: #8a7c6a;
+    --navy: #24304a;
+    --sage: #7fb69e;
+    --sage-bg: #e4f2ec;
+    --amber: #ffb066;
+    --amber-bg: #fff2e0;
+    --gray: #9ca3af;
+    --gray-bg: #eceef0;
+    --coral: #e8776b;
+    --coral-bg: #fde9e6;
+    --accent: #d98a5f;
+    --shadow: 0 2px 10px rgba(74,63,53,0.08);
+    --radius: 18px;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    font-family: "Hiragino Maru Gothic ProN","Yu Gothic","Segoe UI",sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, #fef3e2 0%, transparent 45%),
+      radial-gradient(circle at 90% 5%, #eaf6ef 0%, transparent 40%),
+      var(--bg);
+    color: var(--ink);
+    min-height:100vh;
+    padding-bottom: 60px;
+  }
+  header.topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 18px 28px;
+    background: var(--panel);
+    border-bottom: 2px dashed var(--panel-border);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand .flask{ font-size: 30px; }
+  .brand h1{ font-size: 20px; margin:0; letter-spacing: .5px; }
+  .brand p{ margin: 2px 0 0; font-size: 12px; color: var(--ink-soft); }
+  .date-pill{
+    font-size: 12px; color: var(--ink-soft); background: var(--sage-bg);
+    padding: 6px 14px; border-radius: 999px; border: 1px solid var(--panel-border);
+  }
+
+  main{ max-width: 1180px; margin: 0 auto; padding: 22px 20px 0; }
+
+  /* ---- lab overview / character panel ---- */
+  .overview{
+    display:grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 18px;
+    margin-bottom: 26px;
+  }
+  @media (max-width: 860px){ .overview{ grid-template-columns: 1fr; } }
+
+  .card{
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+  }
+  .section-title{
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    display:flex; align-items:center; gap: 6px;
+    margin: 0 0 12px;
+  }
+
+  .researcher-panel{ display:flex; gap: 16px; align-items:center; }
+  .researcher-panel .portrait{
+    width: 110px; height: 150px; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(160deg,#fff,#f6ead9);
+    border: 1px solid var(--panel-border);
+    flex: none;
+    display:flex; align-items:flex-start; justify-content:center;
+  }
+  .researcher-panel .portrait img{ width: 100%; object-fit: cover; object-position: top; height: 100%; }
+  .speech{
+    position: relative;
+    background: #fff;
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height:1.55;
+    flex:1;
+  }
+  .speech b{ color: var(--accent); }
+  .researcher-name{ font-size: 12px; color: var(--ink-soft); margin-top:6px; }
+
+  .gauge-wrap{ display:flex; align-items:center; gap: 18px; }
+  .gauge{
+    width: 108px; height: 108px; border-radius:50%;
+    background: conic-gradient(var(--sage) calc(var(--pct,0)*1%), var(--gray-bg) 0);
+    display:flex; align-items:center; justify-content:center;
+    flex: none;
+  }
+  .gauge::before{
+    content: attr(data-label);
+    width: 84px; height: 84px; border-radius:50%; background: var(--panel);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size: 20px; color: var(--navy);
+  }
+  .stat-list{ font-size: 13px; flex:1; }
+  .stat-row{ display:flex; justify-content:space-between; padding: 4px 0; border-bottom: 1px dotted var(--panel-border); }
+  .stat-row:last-child{ border-bottom:none; }
+  .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+
+  .chibi-tip{
+    display:flex; align-items:center; gap:10px; margin-top: 14px;
+    background: var(--amber-bg); border-radius: 12px; padding: 8px 12px;
+    font-size: 12.5px;
+  }
+  .chibi-tip img{ width: 42px; height: 42px; object-fit: cover; border-radius: 50%; background:#fff; border:1px solid var(--panel-border); }
+
+  /* ---- add task form ---- */
+  .add-form{
+    display:flex; flex-wrap:wrap; gap: 10px; align-items:center; margin-bottom: 22px;
+  }
+  .add-form input[type=text]{
+    flex: 1 1 220px;
+    padding: 10px 14px; border-radius: 12px; border: 1px solid var(--panel-border);
+    font-size: 14px; background: #fff;
+  }
+  .icon-picker{ display:flex; gap:4px; background:#fff; border:1px solid var(--panel-border); border-radius:12px; padding:4px; }
+  .icon-picker button{
+    width: 34px; height:34px; border-radius: 8px; border: none; background: transparent;
+    font-size: 17px; cursor:pointer;
+  }
+  .icon-picker button.selected{ background: var(--amber-bg); box-shadow: inset 0 0 0 2px var(--amber); }
+  select.status-select{
+    padding: 10px 12px; border-radius: 12px; border: 1px solid var(--panel-border); font-size: 13px; background:#fff;
+  }
+  .btn-primary{
+    background: var(--navy); color:#fff; border:none; padding: 10px 20px;
+    border-radius: 12px; font-size: 14px; cursor:pointer; font-weight:600;
+  }
+  .btn-primary:hover{ filter: brightness(1.12); }
+
+  /* ---- board ---- */
+  .board{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 980px){ .board{ grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 560px){ .board{ grid-template-columns: 1fr; } }
+
+  .column{
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 12px;
+    min-height: 160px;
+  }
+  .column-head{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size: 13px; font-weight: 700; padding: 4px 6px 10px;
+    border-bottom: 2px dashed var(--panel-border); margin-bottom: 8px;
+  }
+  .column-head .count{
+    background: var(--gray-bg); border-radius: 999px; padding: 1px 9px; font-size: 12px; color: var(--ink-soft);
+  }
+  .column[data-status="not_started"] .column-head{ color: var(--gray); }
+  .column[data-status="in_progress"] .column-head{ color: #c07a2c; }
+  .column[data-status="done"] .column-head{ color: #3f8f70; }
+  .column[data-status="blocked"] .column-head{ color: var(--coral); }
+
+  .task-card{
+    background: #fffef9;
+    border: 1px solid var(--panel-border);
+    border-left: 5px solid var(--gray);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 9px;
+    font-size: 13px;
+    box-shadow: 0 1px 4px rgba(74,63,53,0.05);
+  }
+  .column[data-status="not_started"] .task-card{ border-left-color: var(--gray); }
+  .column[data-status="in_progress"] .task-card{ border-left-color: var(--amber); }
+  .column[data-status="done"] .task-card{ border-left-color: var(--sage); }
+  .column[data-status="blocked"] .task-card{ border-left-color: var(--coral); }
+
+  .task-card .title-row{ display:flex; align-items:flex-start; gap:6px; }
+  .task-card .emoji{ font-size:16px; }
+  .task-card .title{ flex:1; word-break: break-word; }
+  .task-card.done .title{ text-decoration: line-through; color: var(--ink-soft); }
+  .task-card .meta-row{ display:flex; justify-content: space-between; align-items:center; margin-top:8px; }
+  .task-card select{
+    font-size: 11px; border-radius: 8px; border: 1px solid var(--panel-border); padding: 3px 6px; background:#fff; color: var(--ink);
+  }
+  .task-card .del-btn{
+    border:none; background:transparent; cursor:pointer; font-size: 14px; color: var(--ink-soft); opacity:.6;
+  }
+  .task-card .del-btn:hover{ opacity: 1; color: var(--coral); }
+  .empty-hint{ font-size:12px; color: var(--ink-soft); text-align:center; padding: 18px 6px; }
+
+  footer{ text-align:center; font-size:11px; color: var(--ink-soft); margin-top: 30px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="flask">🧪</span>
+    <div>
+      <h1>なぎかぜ研究所</h1>
+      <p>作業状況ラボ &mdash; Work Status Lab</p>
+    </div>
+  </div>
+  <div class="date-pill" id="todayLabel"></div>
+</header>
+
+<main>
+
+  <section class="overview">
+    <div class="card researcher-panel">
+      <div class="portrait"><img id="nagiPortrait" src="assets/characters/nagikaze_thinking.png" alt="なぎかぜ"></div>
+      <div>
+        <div class="speech" id="nagiSpeech">読み込み中...</div>
+        <div class="researcher-name">なぎかぜ（研究主任・サポート担当）</div>
+        <div class="chibi-tip">
+          <img id="chibiPortrait" src="assets/characters/chibi_nikkori.png" alt="ちびコン">
+          <div id="chibiSpeech">メモしよっ！</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="section-title">✳ 研究所の進捗状況</p>
+      <div class="gauge-wrap">
+        <div class="gauge" id="gauge" data-label="0%" style="--pct:0"></div>
+        <div class="stat-list">
+          <div class="stat-row"><span><span class="dot" style="background:var(--gray)"></span>未着手</span><b id="cnt-not_started">0</b></div>
+          <div class="stat-row"><span><span class="dot" style="background:var(--amber)"></span>進行中</span><b id="cnt-in_progress">0</b></div>
+          <div class="stat-row"><span><span class="dot" style="background:var(--sage)"></span>完了</span><b id="cnt-done">0</b></div>
+          <div class="stat-row"><span><span class="dot" style="background:var(--coral)"></span>保留・問題あり</span><b id="cnt-blocked">0</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <form class="add-form" id="addForm">
+    <div class="icon-picker" id="iconPicker">
+      <button type="button" data-emoji="🧪" class="selected" title="実験">🧪</button>
+      <button type="button" data-emoji="🔬" title="解析">🔬</button>
+      <button type="button" data-emoji="💻" title="開発">💻</button>
+      <button type="button" data-emoji="📓" title="資料作成">📓</button>
+      <button type="button" data-emoji="📊" title="報告">📊</button>
+      <button type="button" data-emoji="🧬" title="調査">🧬</button>
+    </div>
+    <input type="text" id="taskTitle" placeholder="新しい実験・作業タスクを入力…" maxlength="80" required>
+    <select class="status-select" id="taskStatus">
+      <option value="not_started">未着手</option>
+      <option value="in_progress">進行中</option>
+      <option value="done">完了</option>
+      <option value="blocked">保留・問題あり</option>
+    </select>
+    <button type="submit" class="btn-primary">＋ 追加する</button>
+  </form>
+
+  <section class="board" id="board">
+    <div class="column" data-status="not_started">
+      <div class="column-head"><span>🗂 未着手</span><span class="count" id="col-count-not_started">0</span></div>
+      <div class="cards" id="col-not_started"></div>
+    </div>
+    <div class="column" data-status="in_progress">
+      <div class="column-head"><span>⚗️ 進行中</span><span class="count" id="col-count-in_progress">0</span></div>
+      <div class="cards" id="col-in_progress"></div>
+    </div>
+    <div class="column" data-status="done">
+      <div class="column-head"><span>✅ 完了</span><span class="count" id="col-count-done">0</span></div>
+      <div class="cards" id="col-done"></div>
+    </div>
+    <div class="column" data-status="blocked">
+      <div class="column-head"><span>⚠️ 保留・問題あり</span><span class="count" id="col-count-blocked">0</span></div>
+      <div class="cards" id="col-blocked"></div>
+    </div>
+  </section>
+
+  <footer>なぎかぜ研究所 作業状況ラボ &mdash; データはこのブラウザ内に保存されます</footer>
+</main>
+
+<script>
+const STORAGE_KEY = 'nagikaze-lab-tasks-v1';
+const STATUS_LABEL = { not_started:'未着手', in_progress:'進行中', done:'完了', blocked:'保留・問題あり' };
+
+const seedTasks = () => ([
+  { id: cryptoId(), title: '週次レポートの作成', emoji: '📊', status: 'in_progress' },
+  { id: cryptoId(), title: '新素材サンプルの解析', emoji: '🔬', status: 'not_started' },
+  { id: cryptoId(), title: '実験装置のメンテナンス', emoji: '🧪', status: 'done' },
+]);
+
+function cryptoId(){
+  return 'id-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+
+function loadTasks(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw === null) return seedTasks();
+    const parsed = JSON.parse(raw);
+    if(!Array.isArray(parsed)) return seedTasks();
+    return parsed;
+  }catch(e){
+    return seedTasks();
+  }
+}
+
+function saveTasks(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+
+let tasks = loadTasks();
+let selectedEmoji = '🧪';
+
+const todayLabel = document.getElementById('todayLabel');
+todayLabel.textContent = new Date().toLocaleDateString('ja-JP', { year:'numeric', month:'long', day:'numeric', weekday:'short' });
+
+document.getElementById('iconPicker').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  document.querySelectorAll('#iconPicker button').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedEmoji = btn.dataset.emoji;
+});
+
+document.getElementById('addForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = document.getElementById('taskTitle');
+  const status = document.getElementById('taskStatus').value;
+  const title = input.value.trim();
+  if(!title) return;
+  tasks.push({ id: cryptoId(), title, emoji: selectedEmoji, status });
+  input.value = '';
+  saveTasks();
+  render();
+});
+
+function updateStatus(id, newStatus){
+  const t = tasks.find(t => t.id === id);
+  if(t){ t.status = newStatus; saveTasks(); render(); }
+}
+
+function deleteTask(id){
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasks();
+  render();
+}
+window.updateStatus = updateStatus;
+window.deleteTask = deleteTask;
+
+function renderCard(t){
+  const done = t.status === 'done' ? 'done' : '';
+  return `<div class="task-card ${done}">
+    <div class="title-row">
+      <span class="emoji">${t.emoji}</span>
+      <span class="title">${escapeHtml(t.title)}</span>
+    </div>
+    <div class="meta-row">
+      <select onchange="updateStatus('${t.id}', this.value)">
+        ${Object.entries(STATUS_LABEL).map(([k,v]) => `<option value="${k}" ${t.status===k?'selected':''}>${v}</option>`).join('')}
+      </select>
+      <button class="del-btn" onclick="deleteTask('${t.id}')" title="削除">🗑</button>
+    </div>
+  </div>`;
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render(){
+  const groups = { not_started:[], in_progress:[], done:[], blocked:[] };
+  tasks.forEach(t => { (groups[t.status] || groups.not_started).push(t); });
+
+  Object.keys(groups).forEach(status => {
+    const el = document.getElementById('col-' + status);
+    const list = groups[status];
+    el.innerHTML = list.length
+      ? list.map(renderCard).join('')
+      : `<div class="empty-hint">タスクなし</div>`;
+    document.getElementById('col-count-' + status).textContent = list.length;
+    document.getElementById('cnt-' + status).textContent = list.length;
+  });
+
+  const total = tasks.length;
+  const doneCount = groups.done.length;
+  const blockedCount = groups.blocked.length;
+  const inProgressCount = groups.in_progress.length;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+  const gauge = document.getElementById('gauge');
+  gauge.style.setProperty('--pct', pct);
+  gauge.dataset.label = pct + '%';
+
+  updateCharacters({ total, doneCount, blockedCount, inProgressCount, pct });
+}
+
+function updateCharacters(stats){
+  const { total, doneCount, blockedCount, inProgressCount, pct } = stats;
+  const nagiImg = document.getElementById('nagiPortrait');
+  const nagiSpeech = document.getElementById('nagiSpeech');
+  const chibiImg = document.getElementById('chibiPortrait');
+  const chibiSpeech = document.getElementById('chibiSpeech');
+
+  if(total === 0){
+    nagiImg.src = 'assets/characters/nagikaze_thinking.png';
+    nagiSpeech.innerHTML = 'まだタスクがないみたいですね。<b>最初の実験タスク</b>を追加してみましょう！';
+    chibiImg.src = 'assets/characters/chibi_kangae.png';
+    chibiSpeech.textContent = 'なにからメモしよっか？';
+    return;
+  }
+
+  if(blockedCount > 0){
+    nagiImg.src = 'assets/characters/nagikaze_komaru.png';
+    nagiSpeech.innerHTML = `<b>${blockedCount}件</b>のタスクが保留・問題ありになっています。無理せず、一緒に対応方法を考えましょう。`;
+    chibiImg.src = 'assets/characters/chibi_bikkuri.png';
+    chibiSpeech.textContent = '問題発生をメモしたよ！';
+    return;
+  }
+
+  if(pct === 100){
+    nagiImg.src = 'assets/characters/nagikaze_smile.png';
+    nagiSpeech.innerHTML = `全<b>${total}件</b>のタスクが完了しました！お疲れ様です、研究所は絶好調です。`;
+    chibiImg.src = 'assets/characters/chibi_nikkori.png';
+    chibiSpeech.textContent = 'コンプリート、メモ完了！';
+    return;
+  }
+
+  if(pct >= 50){
+    nagiImg.src = 'assets/characters/nagikaze_happy.png';
+    nagiSpeech.innerHTML = `進捗<b>${pct}%</b>！順調に進んでいますね。この調子で続けましょう。`;
+    chibiImg.src = 'assets/characters/chibi_ehehe.png';
+    chibiSpeech.textContent = '半分こえたね、えへへ！';
+    return;
+  }
+
+  if(inProgressCount > 0){
+    nagiImg.src = 'assets/characters/nagikaze_ganbaru.png';
+    nagiSpeech.innerHTML = `現在<b>${inProgressCount}件</b>が進行中です。がんばりましょう！`;
+    chibiImg.src = 'assets/characters/chibi_ganbaru.png';
+    chibiSpeech.textContent = 'がんばるぞ、メモしよっ！';
+    return;
+  }
+
+  nagiImg.src = 'assets/characters/nagikaze_thinking.png';
+  nagiSpeech.innerHTML = `<b>${total}件</b>のタスクが未着手です。どれから始めるか一緒に考えましょう。`;
+  chibiImg.src = 'assets/characters/chibi_kangae.png';
+  chibiSpeech.textContent = 'じゅんびちゅう…';
+}
+
+render();
+</script>
+</body>
+</html>
