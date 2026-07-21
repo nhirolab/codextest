@@ -18,6 +18,8 @@
 
 **AIを使わず手書きする場合**は、`templates/substack_雛形.md` または `templates/myasp_雛形.md` の `{{ }}` を自分で埋めればOKです。
 
+**MyASPは**、本文の上下に `templates/myasp_固定パーツ.md` の①ヘッダー・②フッター（発行者情報・解除リンクなど）を挟んで完成です。組み立て済みの全文は `examples/myasp_完成例.md` を参照。
+
 ## Substack と MyASP の違い（要点）
 
 | 項目 | Substack | MyASP |
@@ -40,7 +42,8 @@
 | `docs/仕様書.md` | 目的・構成・文体ルール・配信サービス別の対応 |
 | `templates/記入シート.md` | メモを書き込む入力用シート（配信先の選択つき） |
 | `templates/substack_雛形.md` | Substack用テンプレート |
-| `templates/myasp_雛形.md` | MyASP用テンプレート |
+| `templates/myasp_雛形.md` | MyASP用テンプレート（本文） |
+| `templates/myasp_固定パーツ.md` | MyASPのヘッダー／フッター固定文（発行者情報・解除リンク入り） |
 | `prompts/substack_プロンプト.md` | Substack版の変換プロンプト |
 | `prompts/myasp_プロンプト.md` | MyASP版の変換プロンプト |
 | `examples/記入例.md` | 記入シートの記入サンプル |
