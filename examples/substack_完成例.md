@@ -44,7 +44,7 @@ Subtitle: 「がんばらずに続けるコツ」も添えて
 [ここに Subscribe ボタン]　[ここに Share ボタン]
 
 ◆もっと実務よりの話は、メール講座でも配信しています
-　「30分で動く実務」→ {{ メルマガ登録URL }}
+　「30分で動く実務」→ https://nhirolab.net/maillp/
 
 ◆現在公開中のコンテンツ
 　・Kindle『ネットリテラシー入門』→ https://amzn.asia/d/1Owdhmk

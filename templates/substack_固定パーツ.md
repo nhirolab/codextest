@@ -8,7 +8,7 @@
 > ・配信解除リンクと「なぜ受信しているか」の説明は Substack が自動で付けます（手書き不要）。
 > ・購読（Subscribe）・シェア（Share）・コメント（Comment）は Substack のネイティブ・ボタンが使えます。
 >   → フッターの [Subscribeボタン] などは、Substackエディタのボタン機能で差し込みます。
-> ・`{{ メルマガ登録URL }}` は、MyASPメルマガ「30分で動く実務」の登録ページのURLに置き換えてください（未定なら空欄でOK）。
+> ・メルマガ「30分で動く実務」の登録ページ：https://nhirolab.net/maillp/
 
 ---
 
@@ -46,7 +46,7 @@
 [ここに Subscribe ボタン]　[ここに Share ボタン]
 
 ◆もっと実務よりの話は、メール講座でも配信しています
-　「30分で動く実務」→ {{ メルマガ登録URL }}
+　「30分で動く実務」→ https://nhirolab.net/maillp/
 
 ◆現在公開中のコンテンツ
 　・Kindle『ネットリテラシー入門』→ https://amzn.asia/d/1Owdhmk
@@ -63,7 +63,7 @@ X: https://x.com/nhirolab0205
 気に入ったら、購読・シェア・コメントで応援してもらえると嬉しいです。
 
 なぎかぜ（Nami Hiroyasu）
-X: https://x.com/nhirolab0205 ｜ メール講座「30分で動く実務」→ {{ メルマガ登録URL }}
+X: https://x.com/nhirolab0205 ｜ メール講座「30分で動く実務」→ https://nhirolab.net/maillp/
 ――――――――――――――――――――
 ```
 
