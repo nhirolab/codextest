@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>メルマガ作成ツール（Substack / MyASP）</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1c2330; --sub:#5b6472; --line:#e2e6ec;
+    --accent:#3b6ef5; --accent-ink:#fff; --chip:#eef1f6; --ok:#1a9d63; --code:#f0f2f6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1420; --card:#161d2b; --ink:#e8ecf3; --sub:#9aa4b4; --line:#26304180;
+      --accent:#5b86ff; --chip:#1f2836; --code:#111826; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+    line-height:1.7;font-size:15px}
+  .wrap{max-width:860px;margin:0 auto;padding:24px 16px 80px}
+  h1{font-size:22px;margin:0 0 4px}
+  .lead{color:var(--sub);margin:0 0 20px;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px;margin:14px 0;
+    box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .step{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+  h2{font-size:17px;margin:0 0 10px}
+  label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+  .hint{color:var(--sub);font-weight:400;font-size:12px}
+  input[type=text],textarea,select{width:100%;background:var(--bg);color:var(--ink);
+    border:1px solid var(--line);border-radius:9px;padding:9px 11px;font:inherit;font-size:14px}
+  textarea{resize:vertical;min-height:58px}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:220px}
+  .tabs{display:flex;gap:8px;margin-bottom:4px}
+  .tab{flex:1;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--card);
+    cursor:pointer;text-align:center;font-weight:700;color:var(--sub)}
+  .tab.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .tab small{display:block;font-weight:400;font-size:11px;opacity:.85}
+  .btn{appearance:none;border:none;background:var(--accent);color:var(--accent-ink);
+    font:inherit;font-weight:700;padding:11px 18px;border-radius:10px;cursor:pointer}
+  .btn.ghost{background:var(--chip);color:var(--ink)}
+  .btn:active{transform:translateY(1px)}
+  .out{white-space:pre-wrap;word-break:break-word;background:var(--code);border:1px solid var(--line);
+    border-radius:10px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px;min-height:40px;margin-top:8px}
+  .outhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
+  .outhead h3{margin:0;font-size:14px}
+  .copied{color:var(--ok);font-size:12px;font-weight:700}
+  .svc-only{display:none}
+  .note{font-size:12px;color:var(--sub);margin:8px 0 0}
+  .kbd{background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
+  .sep{height:1px;background:var(--line);margin:16px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>メルマガ作成ツール</h1>
+  <p class="lead">メモを書く → どのAIでも使えるプロンプトを生成 → AIの本文を固定ヘッダー／フッターで挟んで完成。Substack と MyASP に対応。</p>
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <div class="step">Step 1</div>
+    <h2>配信先を選ぶ</h2>
+    <div class="tabs">
+      <div class="tab on" data-svc="substack" onclick="setSvc('substack')">Substack<small>メール＋Web記事</small></div>
+      <div class="tab" data-svc="myasp" onclick="setSvc('myasp')">MyASP<small>メール配信</small></div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card">
+    <div class="step">Step 2</div>
+    <h2>メモを書く <span class="hint">（箇条書き・空欄OK）</span></h2>
+
+    <div class="row">
+      <div>
+        <label>差出人の名前</label>
+        <input type="text" id="from" value="なぎかぜ">
+      </div>
+      <div class="svc-only" data-svc="myasp">
+        <label>あいさつの時間帯 <span class="hint">（MyASPヘッダー用）</span></label>
+        <select id="greeting">
+          <option>こんばんは</option><option>こんにちは</option><option>おはようございます</option>
+        </select>
+      </div>
+    </div>
+
+    <label>今回いちばん伝えたいこと</label>
+    <textarea id="point"></textarea>
+
+    <label>近況（今していること・最近の出来事）</label>
+    <textarea id="now"></textarea>
+
+    <label>本題にしたい話題</label>
+    <textarea id="topic"></textarea>
+
+    <div class="row">
+      <div>
+        <label>そのとき感じたこと・考えたこと</label>
+        <textarea id="felt"></textarea>
+      </div>
+      <div>
+        <label>読者に投げかけたい問い <span class="hint">（任意）</span></label>
+        <textarea id="ask"></textarea>
+      </div>
+    </div>
+
+    <label>気づき・学び <span class="hint">（任意）</span></label>
+    <textarea id="learn"></textarea>
+
+    <div class="row">
+      <div>
+        <label>お知らせ・告知の内容 <span class="hint">（任意）</span></label>
+        <textarea id="news"></textarea>
+      </div>
+      <div>
+        <label>お知らせのURL <span class="hint">（任意）</span></label>
+        <input type="text" id="newsurl">
+      </div>
+    </div>
+
+    <div class="svc-only" data-svc="substack">
+      <label>サブタイトル案 <span class="hint">（Substackの補足の一行・任意）</span></label>
+      <input type="text" id="subtitle">
+    </div>
+    <div class="svc-only" data-svc="substack">
+      <label>今回のトーン <span class="hint">（任意）</span></label>
+      <input type="text" id="tone" placeholder="いつも通り／カジュアルめ／落ち着いた感じ">
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card">
+    <div class="step">Step 3</div>
+    <h2>AIプロンプトを作る</h2>
+    <p class="note">下のボタンでプロンプトを生成 → コピーして、ChatGPT / Claude / Gemini など好きなAIに貼り付けて送信します。</p>
+    <button class="btn" onclick="genPrompt()">プロンプトを生成する</button>
+    <div class="outhead">
+      <h3>生成されたプロンプト</h3>
+      <button class="btn ghost" onclick="copyEl('promptOut','promptCopied')">コピー</button>
+    </div>
+    <span class="copied" id="promptCopied"></span>
+    <div class="out" id="promptOut">（ここに生成されます）</div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card">
+    <div class="step">Step 4</div>
+    <h2>AIの本文を貼って、完成形に組み立てる</h2>
+    <p class="note">AIが返した「件名＋本文」をそのまま貼り付け → ボタンで固定ヘッダー／フッターを付けた完成形にします。</p>
+    <label>AIが作った本文を貼り付け</label>
+    <textarea id="aiBody" style="min-height:120px"></textarea>
+    <button class="btn" style="margin-top:10px" onclick="assemble()">固定パーツで組み立てる</button>
+
+    <div id="subjectBox" style="display:none">
+      <div class="outhead">
+        <h3 id="subjectLabel">件名</h3>
+        <button class="btn ghost" onclick="copyEl('subjectOut','subjectCopied')">コピー</button>
+      </div>
+      <span class="copied" id="subjectCopied"></span>
+      <div class="out" id="subjectOut"></div>
+    </div>
+
+    <div class="outhead">
+      <h3 id="bodyLabel">完成本文（このまま貼り付け）</h3>
+      <button class="btn ghost" onclick="copyEl('finalOut','finalCopied')">コピー</button>
+    </div>
+    <span class="copied" id="finalCopied"></span>
+    <div class="out" id="finalOut">（ここに組み立てられます）</div>
+    <p class="note" id="assembleNote"></p>
+  </div>
+</div>
+
+<script>
+/* ===== 固定パーツ ===== */
+const MYASP_HEADER_TOP =
+`■---------------------------------------------------------------
+バックナンバーはこちら
+→ https://nagi-afi.net/bn/CDYUbIj8/7bjBHt8s
+このメールが不要な方のメルマガの解除はこちら
+→ %cancelurl%
+---------------------------------------------------------------■`;
+
+const MYASP_FOOTER =
+`◇◆◇ 編集後記 ◇◆◇
+
+最後までお読みいただき、ありがとうございました。
+
+もし、今日の内容が少しでも参考になったり、面白いと思っていただけたら、
+ぜひTwitterで感想をシェアしていただけると嬉しいです♪
+→ #なぎマガ をつけてツイートお願いします！
+（私のTwitterはこちら↓）
+→ https://x.com/nhirolab0205
+
+追伸です。
+
+最近、Substackでも発信を始めました。
+
+メルマガでは「30分で動く実務」を配信していますが、
+Substackでは「なぜそれで続くのか」という考え方をまとめています。
+
+時間があるときにどうぞ。
+https://nhirolab0205.substack.com/
+==========================
+★現在公開中のコンテンツ
+
+◆Kindle出版
+
+「ネットリテラシー入門」
+中学生でもわかる、親子で学べるインターネットセキュリティの本。
+→ https://amzn.asia/d/1Owdhmk
+
+◆有料note
+1. ChatGPTにキャラをつけたら、毎日使いたくなった話。
+ChatGPTで、自分だけのキャラクターを作って、相棒として毎日活用する方法を紹介。
+→ https://note.com/nhiro/n/n463e627001c0
+
+
+↓以下の案内はアフィリエイト広告を利用して紹介しています。↓
+==========================
+□ 実践中の副業
+2. PC-BAS
+パソコン転売の新たなチャレンジ中！
+→ https://7-floor.jp/l/c/QLUL97j3/zevNZnIM/
+
+●Xを楽しむための原点
+3. ツイブラ
+私が実践している、Xが楽しくなる教材。
+メルマガを書こう！と思ったきっかけでもあります。
+もし、「自分の発信をもっと楽しみたい！」と思っている方がいたら、ぜひ一度チェックしてみてください^^
+→ https://7-floor.jp/l/c/xFMWkzsy/JvvrQIl6/
+
+==========================
+
+□お問い合わせや感想はこちらから
+直接メッセージを送りたい方はこちら↓
+→ https://nagi-afi.net/p/r/eVj1CCQU
+
+□迷惑メール対策について
+このメールが迷惑メールフォルダに入ってしまわないよう、
+下記を確認して、「迷惑メールではない」という設定をお願いします。
+→ http://46mail.net/index.php?e=info@nagi-afi.net
+
+□発行者情報
+なぎかぜ（Nami Hiroyasu）
+〒600-8846
+京都府京都市下京区朱雀宝蔵町44番地
+協栄ビル2階 京都朱雀スタジオAI-509
+メールアドレス：info@nagi-afi.net
+X: https://x.com/nhirolab0205
+
+◆登録内容の変更はこちら
+%change_user_info_url%
+◆メルマガの解除はこちら
+%cancelurl%
+
+==========================`;
+
+const SUBSTACK_HEADER =
+`こんにちは、なぎかぜです。今日も読みに来てくれてありがとうございます。`;
+
+const SUBSTACK_FOOTER =
+`――――――――――――――――――――
+最後まで読んでいただき、ありがとうございます。
+
+💬 感想はコメントで、共感したらハートやシェアで教えてもらえると励みになります。
+📬 まだの方は、無料購読で次回もお届けします。
+
+[ここに Subscribe ボタン]　[ここに Share ボタン]
+
+◆もっと実務よりの話は、メール講座でも配信しています
+　「30分で動く実務」→ https://nhirolab.net/maillp/
+
+◆現在公開中のコンテンツ
+　・Kindle『ネットリテラシー入門』→ https://amzn.asia/d/1Owdhmk
+　・note「ChatGPTにキャラをつけたら、毎日使いたくなった話。」→ https://note.com/nhiro/n/n463e627001c0
+
+なぎかぜ（Nami Hiroyasu）
+X: https://x.com/nhirolab0205
+――――――――――――――――――――`;
+
+/* ===== プロンプト本体 ===== */
+const MYASP_PROMPT =
+`あなたはプロのメルマガ編集者です。私のメモをもとに、MyASP（メール配信スタンド）で配信する前提で、
+下記のルールに従って「件名」と「本文」を日本語で作成してください。
+
+【前提】
+- 発行者は「なぎかぜ」。読者とは親しく、1対1のメールのように会話的に書く。
+- 受信箱で読むプレーンテキスト。装飾はHTMLではなく ■（見出し）などの記号で行う。
+- ヘッダー・あいさつ・フッターは私が固定文で用意しているので、作らない。
+  本文は、あいさつ「なぎかぜです。」の直後に続く文章として書き、末尾は「◇◆◇ 編集後記 ◇◆◇」の直前で自然に終える。
+
+【本文の構成】この順番。「★任意」はメモに材料がなければ省略。
+1. 冒頭のひとこと（今日の空気感や書き出しを1〜2文）
+2. ■今回のひとこと（結論から1〜2文）
+3. ■近況（2〜4文）
+4. ■本題（■＋短い見出し。出来事→感じたこと→読者への問いかけ。3〜6文）
+5. ■気づき・学び（1〜2文）★任意
+6. ■お知らせ・告知（1〜3文。URLは次の行に字下げして）★任意
+7. 締め（編集後記につながるよう、本文を軽く締める1文）
+
+【文体ルール】
+- 一人称は「私」。です・ます調で、友人へのメールのように親密で会話的。
+- 絵文字は0〜3個。1文は50字程度で区切る。専門用語は一言で補足。
+- 本文全体で400〜900字を目安。
+- 見出しは行頭に ■ を付ける（プレーンテキストのため、太字記号は使わない）。
+- 読者の名前を本文中で呼ぶときは %name1%さん と書く（MyASPが名前に変換する）。
+- メモにない事実は作らない。足りない部分は [ ] の空欄にして私が埋められるようにする。
+
+【出力形式】
+- 先頭に「件名: 」を1行。続けて本文（あいさつ直後〜編集後記直前）だけを出力する。
+- ヘッダー・あいさつ・編集後記・発行者情報・解除リンクは出力しない。
+- 最後に「◇ 直したい点があれば教えてください」と一行だけ添える。
+
+【私のメモ】
+__MEMO__`;
+
+const SUBSTACK_PROMPT =
+`あなたはプロのニュースレター編集者です。私のメモをもとに、Substackで配信する前提で、
+下記の【構成】と【文体ルール】に厳密に従って、そのまま配信できる本文を1通、日本語で作成してください。
+
+【Substackの前提】
+- Substackは「メール＋Web記事」。検索やSNSから来る初見の人にも伝わる読み物にする。
+- Title と Subtitle を分けて出す。宛名の差し込み（○○さん）はしない。一般的な挨拶で始める。
+- 配信解除リンクや購読案内はSubstackが自動で付けるので、本文に配信解除リンクを書かない。
+- ヘッダーのあいさつ定型とフッター（署名・購読/シェア誘導・リンク集）は私が固定文で用意しているので、作らない。本文の中身だけを書く。
+
+【構成】この順番。「★任意」はメモに材料がなければ省略。
+1. Title（記事タイトル。全角15〜30字。具体的で目を引く）
+2. Subtitle（補足の一行）
+3. 冒頭のあいさつ（季節や近況の一言。「こんにちは、□□です」の名乗りはヘッダー固定文にあるので繰り返さない）
+4. 今回のひとこと（結論から1〜2文）
+5. 近況（2〜4文）
+6. 本題（短い見出し＋出来事→感じたこと→読者への問いかけ。読み物として4〜7文）
+7. 気づき・学び（1〜2文）★任意
+8. お知らせ・告知（1〜3文。URLがあれば入れる）★任意
+9. 締め（本題を軽く締める1文。この直後に固定フッターが続く）
+
+【文体ルール】
+- 一人称は「私」。です・ます調で、やわらかく親しみやすいエッセイ調。
+- 絵文字は0〜3個。1文は50字程度で区切る。専門用語は一言で補足。
+- 全体800〜1,500字を目安。
+- メモにない事実は作らない。足りない部分は [ ] の空欄にして私が埋められるようにする。
+
+【出力形式】
+- 先頭に「Title: 」「Subtitle: 」を明記。本文の各セクションは太字の小見出し（例: **近況**）を付ける。
+- ヘッダーのあいさつ定型・フッター（署名・購読/シェア誘導・リンク集）は出力しない。
+- 「ここにShareボタン」「ここにButton（URL）」など、Substackの機能を挿す位置を [ ] で示してよい。
+- 完成した本文だけを出力。最後に「◇ 直したい点があれば教えてください」と一行だけ添える。
+
+【私のメモ】
+__MEMO__`;
+
+/* ===== 状態・切替 ===== */
+let svc = 'substack';
+function setSvc(s){
+  svc = s;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.svc===s));
+  document.querySelectorAll('.svc-only').forEach(el=>{
+    el.style.display = (el.dataset.svc===s) ? '' : 'none';
+  });
+}
+setSvc('substack');
+
+const val = id => (document.getElementById(id)?.value || '').trim();
+
+/* ===== メモ組み立て ===== */
+function buildMemo(){
+  const L = [];
+  if(val('from')) L.push('差出人: ' + val('from'));
+  if(svc==='substack' && val('tone')) L.push('トーン: ' + val('tone'));
+  if(svc==='substack' && val('subtitle')) L.push('サブタイトル案: ' + val('subtitle'));
+  if(val('point')) L.push('今回いちばん伝えたいこと: ' + val('point'));
+  if(val('now')) L.push('近況: ' + val('now'));
+  if(val('topic')) L.push('本題の話題: ' + val('topic'));
+  if(val('felt')) L.push('そのとき感じたこと: ' + val('felt'));
+  if(val('ask')) L.push('読者への問い: ' + val('ask'));
+  if(val('learn')) L.push('気づき・学び: ' + val('learn'));
+  if(val('news')){
+    let n = 'お知らせ: ' + val('news');
+    if(val('newsurl')) n += '（URL: ' + val('newsurl') + '）';
+    L.push(n);
+  }
+  return L.length ? L.join('\n') : '（メモが未入力です。上のフォームに書いてから生成してください）';
+}
+
+function genPrompt(){
+  const base = (svc==='myasp') ? MYASP_PROMPT : SUBSTACK_PROMPT;
+  document.getElementById('promptOut').textContent = base.replace('__MEMO__', buildMemo());
+}
+
+/* ===== 完成形の組み立て ===== */
+function assemble(){
+  const raw = document.getElementById('aiBody').value.replace(/\r/g,'').trim();
+  const note = document.getElementById('assembleNote');
+  if(!raw){
+    document.getElementById('finalOut').textContent = '（Step 4 に、AIが作った本文を貼り付けてください）';
+    document.getElementById('subjectBox').style.display='none';
+    note.textContent=''; return;
+  }
+  const lines = raw.split('\n');
+  const subj = [];   // 件名 / Title / Subtitle
+  const body = [];
+  lines.forEach(line=>{
+    const m = line.match(/^\s*(件名|Title|Subtitle)\s*[:：]\s*(.*)$/);
+    if(m){ subj.push((m[1]==='件名'?'件名':m[1]) + ': ' + m[2].trim()); }
+    else { body.push(line); }
+  });
+  // 前後の余分な空行を除去
+  while(body.length && body[0].trim()==='') body.shift();
+  while(body.length && body[body.length-1].trim()==='') body.pop();
+  const bodyText = body.join('\n');
+
+  // 件名欄
+  if(subj.length){
+    document.getElementById('subjectBox').style.display='';
+    document.getElementById('subjectLabel').textContent = (svc==='substack') ? 'Title / Subtitle（各欄に入力）' : '件名';
+    document.getElementById('subjectOut').textContent = subj.join('\n');
+  } else {
+    document.getElementById('subjectBox').style.display='none';
+  }
+
+  let final, msg;
+  if(svc==='myasp'){
+    const header = MYASP_HEADER_TOP + '\n\n%name1%さん、' + val('greeting') + '！\n\nなぎかぜです。';
+    final = header + '\n\n' + bodyText + '\n\n' + MYASP_FOOTER;
+    document.getElementById('bodyLabel').textContent = '完成本文（MyASPの本文欄にこのまま貼り付け）';
+    msg = '※ %name1% / %cancelurl% / %change_user_info_url% は配信時にMyASPが自動変換します。件名は上の欄からコピーして件名欄へ。';
+  } else {
+    final = SUBSTACK_HEADER + '\n\n' + bodyText + '\n\n' + SUBSTACK_FOOTER;
+    document.getElementById('bodyLabel').textContent = '完成本文（SubstackのBody欄にこのまま貼り付け）';
+    msg = '※ Title / Subtitle は上の欄からコピーして、Substackの各欄へ。Subscribe / Share は [ ] の位置にボタン機能で差し込みます。配信解除はSubstackが自動付与。';
+  }
+  document.getElementById('finalOut').textContent = final;
+  note.textContent = msg;
+}
+
+/* ===== コピー ===== */
+function copyEl(id, flag){
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(()=>{
+    const f = document.getElementById(flag);
+    f.textContent = 'コピーしました ✓';
+    setTimeout(()=>f.textContent='', 1800);
+  }).catch(()=>{
+    const f = document.getElementById(flag);
+    f.textContent = 'コピーできませんでした（手動で選択してください）';
+  });
+}
+</script>
+</body>
+</html>
