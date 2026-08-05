@@ -42,7 +42,7 @@
 | `docs/仕様書.md` | 目的・構成・文体ルール・配信サービス別の対応 |
 | `templates/記入シート.md` | メモを書き込む入力用シート（配信先の選択つき） |
 | `templates/substack_雛形.md` | Substack用テンプレート（本文） |
-| `templates/substack_固定パーツ.md` | Substackのヘッダー／フッター候補（複数案） |
+| `templates/substack_固定パーツ.md` | Substackのヘッダー／フッター固定文 |
 | `templates/myasp_雛形.md` | MyASP用テンプレート（本文） |
 | `templates/myasp_固定パーツ.md` | MyASPのヘッダー／フッター固定文（発行者情報・解除リンク入り） |
 | `prompts/substack_プロンプト.md` | Substack版の変換プロンプト |
