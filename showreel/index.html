@@ -1,0 +1,568 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Motion Reel</title>
+<style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url("fonts/BricolageGrotesque-latin.woff2") format("woff2"); font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-400-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-500-latin.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  :root {
+    color-scheme: dark;
+    --ground: #0E0D14;
+    --panel: #17161F;
+    --line: #2A2835;
+    --text: #F4F2EC;
+    --muted: #9A97A8;
+    --coral: #FF5A4E;
+    --butter: #FFD84D;
+    --cobalt: #2E3BFF;
+    --display: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  html, body { background: var(--ground); color: var(--text); }
+  body {
+    font-family: var(--display);
+    font-size: 16px;
+    line-height: 1.5;
+    padding-inline: 16px;
+    padding-block: 32px 48px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--coral); margin: 0 0 6px; }
+  h1 { margin: 0; font-size: clamp(30px, 5vw, 52px); line-height: 1; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; font-variation-settings: "opsz" 96; }
+  .lede { margin: 0; max-width: 46ch; color: var(--muted); font-size: 15px; }
+  .stage { position: relative; border-radius: 6px; overflow: hidden; background: #000; box-shadow: 0 30px 80px -30px rgba(46, 59, 255, .45); }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-width: 100%; cursor: pointer; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; font-family: var(--mono); font-size: 13px; }
+  button {
+    font: 500 13px/1 var(--mono); color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--butter); outline-offset: 2px; }
+  #play { background: var(--coral); border-color: var(--coral); color: var(--ground); min-width: 92px; }
+  .scrub { flex: 1 1 220px; display: flex; align-items: center; gap: 12px; }
+  input[type="range"] { flex: 1; accent-color: var(--coral); min-width: 0; }
+  .tc { font-variant-numeric: tabular-nums; color: var(--butter); white-space: nowrap; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .shots button { width: 100%; text-align: left; display: grid; gap: 6px; padding: 12px 14px; line-height: 1.3; }
+  .shots .when { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .shots .what { font-family: var(--display); font-size: 15px; font-weight: 600; }
+  .shots button[aria-current="true"] { border-color: var(--coral); background: #221A22; }
+  .note { font-family: var(--mono); font-size: 12px; color: var(--muted); margin: 0; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Showreel 2026 · 00:15</p>
+      <h1>Claude, motion designer</h1>
+    </div>
+    <p class="lede">15 seconds, 6 shots. Every frame is drawn live in code from the current time: no video file, no keyframes baked in.</p>
+  </header>
+
+  <div class="stage">
+    <canvas id="reel" width="1920" height="1080" aria-label="15-second motion graphics showreel"></canvas>
+  </div>
+
+  <div class="controls">
+    <button id="play" type="button">Pause</button>
+    <button id="restart" type="button">Restart</button>
+    <div class="scrub">
+      <input id="scrub" type="range" min="0" max="15" step="0.01" value="0" aria-label="Scrub timeline">
+      <span class="tc" id="tc">00:00:00:00</span>
+    </div>
+    <button id="full" type="button">Fullscreen</button>
+  </div>
+
+  <ol class="shots" id="shots"></ol>
+  <p class="note">Space plays and pauses. Click a shot to jump to it. Timecode runs at 30 fps.</p>
+</div>
+
+<script>
+(() => {
+  const W = 1920, H = 1080, DUR = 15, FPS = 30;
+  const C = { ink: '#0E0D14', paper: '#F4F2EC', coral: '#FF5A4E', cobalt: '#2E3BFF', butter: '#FFD84D' };
+  const DISPLAY = '"Bricolage Grotesque", "Arial Black", sans-serif';
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace';
+  const cv = document.getElementById('reel');
+  const ctx = cv.getContext('2d');
+
+  // ---------- easing ----------
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const prog = (t, a, b) => clamp((t - a) / (b - a));
+  const eOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const eInCubic = x => x * x * x;
+  const eInOutCubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const eOutExpo = x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+  const eOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+
+  // cubic-bezier(x1, y1, x2, y2) solved for y at a given x
+  const BZ = [0.7, 0, 0.2, 1];
+  const bcoord = (s, p1, p2) => 3 * (1 - s) * (1 - s) * s * p1 + 3 * (1 - s) * s * s * p2 + s * s * s;
+  function bezierY(x) {
+    let lo = 0, hi = 1, s = x;
+    for (let i = 0; i < 24; i++) {
+      s = (lo + hi) / 2;
+      if (bcoord(s, BZ[0], BZ[2]) < x) lo = s; else hi = s;
+    }
+    return bcoord(s, BZ[1], BZ[3]);
+  }
+
+  function fill(color) { ctx.fillStyle = color; ctx.fillRect(0, 0, W, H); }
+  function text(str, x, y, font, color, align = 'left', base = 'alphabetic') {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base;
+    ctx.fillText(str, x, y);
+  }
+
+  // ---------- shot 1: countdown slate ----------
+  function shot1(t) {
+    fill(C.ink);
+    ctx.strokeStyle = 'rgba(244,242,236,0.07)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 120) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 60; y <= H; y += 120) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    ctx.strokeStyle = 'rgba(244,242,236,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 540); ctx.lineTo(W, 540); ctx.moveTo(960, 0); ctx.lineTo(960, H); ctx.stroke();
+
+    if (t < 1.5) {
+      const n = 3 - Math.floor(t / 0.5);
+      const lt = (t % 0.5) / 0.5;
+      ctx.beginPath(); ctx.arc(960, 540, 250, 0, Math.PI * 2);
+      ctx.fillStyle = C.ink; ctx.fill();
+      ctx.strokeStyle = 'rgba(244,242,236,0.9)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(960, 540, 250, -Math.PI / 2, -Math.PI / 2 + lt * Math.PI * 2);
+      ctx.strokeStyle = C.coral; ctx.lineWidth = 18; ctx.lineCap = 'butt'; ctx.stroke();
+      const s = 1 + 0.3 * (1 - eOutCubic(Math.min(lt * 3, 1)));
+      ctx.save(); ctx.translate(960, 540); ctx.scale(s, s);
+      text(String(n), 0, 12, `800 300px ${DISPLAY}`, C.paper, 'center', 'middle');
+      ctx.restore();
+      text('SLATE  /  CLAUDE  /  REEL 26', 960, 880, `500 26px ${MONO}`, 'rgba(244,242,236,0.6)', 'center');
+    }
+    if (t >= 1.45) {
+      const p = eInCubic(prog(t, 1.45, 1.8));
+      ctx.beginPath(); ctx.arc(960, 540, p * 1150, 0, Math.PI * 2);
+      ctx.fillStyle = C.coral; ctx.fill();
+    }
+  }
+
+  // ---------- shot 2: kinetic type ----------
+  function shot2(t) {
+    fill(C.coral);
+    const word = 'MOTION';
+    ctx.font = `800 340px ${DISPLAY}`;
+    const widths = [...word].map(ch => ctx.measureText(ch).width);
+    const total = widths.reduce((a, b) => a + b, 0) + 10 * (word.length - 1);
+    let x = 960 - total / 2;
+    const base = 580;
+    [...word].forEach((ch, i) => {
+      const d = i * 0.07;
+      const e = eOutBack(prog(t, 0.05 + d, 0.7 + d));
+      const sq = Math.sin(Math.PI * prog(t, 1.6 + i * 0.045, 1.95 + i * 0.045));
+      const cx = x + widths[i] / 2;
+      ctx.save();
+      ctx.translate(cx, base - (1 - e) * 900);
+      ctx.rotate((1 - e) * (i % 2 ? 0.5 : -0.5));
+      ctx.scale(1 + 0.16 * sq, 1 - 0.26 * sq);
+      text(ch, 0, 0, `800 340px ${DISPLAY}`, C.ink, 'center');
+      ctx.restore();
+      x += widths[i] + 10;
+    });
+
+    // masked line reveal
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 640, W, 170); ctx.clip();
+    const ry = (1 - eOutExpo(prog(t, 0.7, 1.3))) * 180;
+    ctx.letterSpacing = '42px';
+    text('DESIGN', 960 + 21, 780 + ry, `700 150px ${DISPLAY}`, C.paper, 'center');
+    ctx.letterSpacing = '0px';
+    ctx.restore();
+
+    const la = prog(t, 1.0, 1.3);
+    ctx.globalAlpha = la;
+    text('ease: outBack  s = 1.70158  ·  squash 0.74 / stretch 1.16', 120, 960, `500 26px ${MONO}`, C.ink);
+    ctx.globalAlpha = 1;
+
+    for (let i = 0; i < 8; i++) {
+      const h = eInOutCubic(prog(t, 2.2 + i * 0.03, 2.5 + i * 0.03)) * H;
+      ctx.fillStyle = C.cobalt; ctx.fillRect(i * 240, 0, 241, h);
+    }
+  }
+
+  // ---------- shot 3: graph editor driving a morph ----------
+  const polyR = (theta, n, R) => {
+    if (!n) return R;
+    const seg = Math.PI * 2 / n;
+    const phi = ((theta % seg) + seg) % seg;
+    return R * Math.cos(Math.PI / n) / Math.cos(phi - Math.PI / n);
+  };
+  const SHAPES = [0, 3, 4, 6];
+  function morphPath(v, cx, cy, R) {
+    const stage = clamp(v, 0, 0.9999) * (SHAPES.length - 1);
+    const i = Math.floor(stage), f = eInOutCubic(stage - i);
+    const rot = -Math.PI / 2 + v * Math.PI * 1.5;
+    ctx.beginPath();
+    for (let k = 0; k <= 180; k++) {
+      const th = k / 180 * Math.PI * 2;
+      const r = lerp(polyR(th, SHAPES[i], R), polyR(th, SHAPES[i + 1], R), f);
+      const px = cx + Math.cos(th + rot) * r, py = cy + Math.sin(th + rot) * r;
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  }
+  function shot3(t) {
+    fill(C.cobalt);
+    const gx = 170, gy = 230, gs = 560;
+    const G = (u, v) => [gx + u * gs, gy + gs - v * gs];
+    const gridIn = eOutCubic(prog(t, 0, 0.4));
+    ctx.globalAlpha = gridIn;
+    ctx.strokeStyle = 'rgba(244,242,236,0.16)'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 8; i++) {
+      const o = i / 8 * gs;
+      ctx.beginPath(); ctx.moveTo(gx + o, gy); ctx.lineTo(gx + o, gy + gs); ctx.moveTo(gx, gy + o); ctx.lineTo(gx + gs, gy + o); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(244,242,236,0.7)'; ctx.lineWidth = 2; ctx.strokeRect(gx, gy, gs, gs);
+    text('GRAPH EDITOR', gx, gy - 30, `500 24px ${MONO}`, C.paper);
+    text('time →', gx + gs, gy + gs + 40, `400 22px ${MONO}`, 'rgba(244,242,236,0.7)', 'right');
+    ctx.globalAlpha = 1;
+
+    // handles
+    const ha = prog(t, 0.35, 0.6);
+    if (ha > 0) {
+      ctx.globalAlpha = ha;
+      ctx.strokeStyle = C.coral; ctx.lineWidth = 2;
+      const [p0x, p0y] = G(0, 0), [p1x, p1y] = G(BZ[0], BZ[1]), [p2x, p2y] = G(BZ[2], BZ[3]), [p3x, p3y] = G(1, 1);
+      ctx.beginPath(); ctx.moveTo(p0x, p0y); ctx.lineTo(p1x, p1y); ctx.moveTo(p3x, p3y); ctx.lineTo(p2x, p2y); ctx.stroke();
+      [[p1x, p1y], [p2x, p2y]].forEach(([hx, hy]) => { ctx.beginPath(); ctx.arc(hx, hy, 11, 0, Math.PI * 2); ctx.fillStyle = C.coral; ctx.fill(); });
+      ctx.globalAlpha = 1;
+    }
+    // curve drawn on
+    const dp = eOutCubic(prog(t, 0.1, 0.8));
+    ctx.strokeStyle = C.paper; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = 0; k <= 120 * dp; k++) {
+      const s = k / 120;
+      const [px, py] = G(bcoord(s, BZ[0], BZ[2]), bcoord(s, BZ[1], BZ[3]));
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+
+    const m = prog(t, 0.6, 2.35);
+    const v = bezierY(m);
+    if (t > 0.6) {
+      const [px, py] = G(m, v);
+      ctx.strokeStyle = 'rgba(255,216,77,0.6)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, gy); ctx.lineTo(px, gy + gs); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fillStyle = C.butter; ctx.fill();
+    }
+    text('cubic-bezier(0.70, 0.00, 0.20, 1.00)', gx, gy + gs + 90, `500 24px ${MONO}`, C.paper);
+    text(`value ${v.toFixed(3)}`, gx, gy + gs + 130, `500 24px ${MONO}`, C.butter);
+
+    // morph with echo trail
+    const grow = eInCubic(prog(t, 2.4, 2.8));
+    const R = 230 + grow * 1900;
+    const cx = 1330, cy = 540;
+    if (grow === 0) {
+      for (let k = 5; k >= 1; k--) {
+        const vk = bezierY(clamp(m - k * 0.035));
+        morphPath(vk, cx, cy, R);
+        ctx.strokeStyle = `rgba(255,216,77,${0.5 - k * 0.08})`; ctx.lineWidth = 3; ctx.stroke();
+      }
+      text('the curve drives the shape', cx, 900, `500 24px ${MONO}`, 'rgba(244,242,236,0.75)', 'center');
+    }
+    const shapeIn = eOutBack(prog(t, 0.2, 0.7));
+    morphPath(v, cx, cy, R * shapeIn);
+    ctx.fillStyle = C.butter; ctx.fill();
+  }
+
+  // ---------- shot 4: procedural dot field ----------
+  const COLS = 48, ROWS = 27, CELL = 40;
+  let mask = null;
+  function buildMask() {
+    const oc = document.createElement('canvas');
+    oc.width = COLS; oc.height = ROWS;
+    const o = oc.getContext('2d');
+    o.fillStyle = '#000'; o.textAlign = 'center'; o.textBaseline = 'middle';
+    o.font = `800 24px ${DISPLAY}`;
+    const w = o.measureText('FLOW').width;
+    const size = Math.min(24, 24 * 40 / w);
+    o.font = `800 ${size}px ${DISPLAY}`;
+    o.fillText('FLOW', COLS / 2, ROWS / 2 + 1);
+    const d = o.getImageData(0, 0, COLS, ROWS).data;
+    mask = new Uint8Array(COLS * ROWS);
+    for (let i = 0; i < COLS * ROWS; i++) mask[i] = d[i * 4 + 3] > 110 ? 1 : 0;
+  }
+  function shot4(t) {
+    fill(C.butter);
+    const intro = eOutCubic(prog(t, 0, 0.45));
+    const form = eInOutCubic(prog(t, 0.9, 1.5));
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const x = 20 + c * CELL, y = 20 + r * CELL;
+        const dist = Math.hypot(x - 960, y - 540);
+        const wave = 0.5 + 0.5 * Math.sin(dist * 0.018 - t * 7);
+        const on = mask ? mask[r * COLS + c] : 0;
+        let rad = (3 + 12 * wave) * clamp(intro * 1.4 - dist / 1400);
+        const target = on ? 17 + 2 * Math.sin(dist * 0.03 - t * 9) : 2.5;
+        rad = lerp(rad, target, form);
+        if (rad <= 0.2) continue;
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = on || form < 0.5 ? C.ink : 'rgba(14,13,20,0.35)';
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = prog(t, 0.4, 0.7);
+    ctx.fillStyle = C.butter; ctx.fillRect(100, 925, 820, 50);
+    text('1,296 dots  ·  1 sine wave  ·  0 keyframes', 120, 960, `500 26px ${MONO}`, C.ink);
+    ctx.globalAlpha = 1;
+
+    for (let i = 0; i < 9; i++) {
+      const w = eInOutCubic(prog(t, 2.2 + i * 0.02, 2.5 + i * 0.02)) * W;
+      ctx.fillStyle = C.ink;
+      ctx.fillRect(i % 2 ? W - w : 0, i * 120, w, 121);
+    }
+  }
+
+  // ---------- shot 5: principles of animation ----------
+  const CUBE = [];
+  for (let i = 0; i < 8; i++) CUBE.push([(i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1]);
+  const EDGES = [];
+  for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) {
+    const diff = a ^ b; if (diff === 1 || diff === 2 || diff === 4) EDGES.push([a, b]);
+  }
+  function cube(size, ax, ay, color, width) {
+    const pts = CUBE.map(([x, y, z]) => {
+      let X = x * Math.cos(ay) - z * Math.sin(ay), Z = x * Math.sin(ay) + z * Math.cos(ay);
+      let Y = y * Math.cos(ax) - Z * Math.sin(ax); Z = y * Math.sin(ax) + Z * Math.cos(ax);
+      const f = 900 / (Z * size + 1400);
+      return [960 + X * size * f, 540 + Y * size * f];
+    });
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    ctx.beginPath();
+    EDGES.forEach(([a, b]) => { ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); });
+    ctx.stroke();
+  }
+  const WORDS = ['ANTICIPATION', 'SQUASH & STRETCH', 'TIMING', 'ARCS', 'STAGING', 'FOLLOW THROUGH', 'EASE IN / OUT'];
+  function shot5(t) {
+    fill(C.ink);
+    cube(520, -t * 0.6, -t * 0.9, 'rgba(46,59,255,0.75)', 3);
+    cube(300, t * 1.1, t * 1.7, C.coral, 4);
+
+    const step = 0.3;
+    const idx = Math.min(Math.floor(t / step), WORDS.length - 1);
+    const lt = clamp((t - idx * step) / step);
+    const word = WORDS[idx];
+    ctx.font = `800 220px ${DISPLAY}`;
+    const w = ctx.measureText(word).width;
+    const fit = Math.min(1, 1650 / w);
+    const s = fit * lerp(1.18, 1, eOutExpo(lt));
+    const squash = idx === 1 ? Math.sin(lt * Math.PI * 2) * 0.12 : 0;
+    ctx.save();
+    ctx.translate(960 + (idx % 2 ? -1 : 1) * (1 - eOutExpo(lt)) * 80, 540);
+    ctx.scale(s * (1 + squash), s * (1 - squash));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (idx % 2) {
+      ctx.lineWidth = 5; ctx.strokeStyle = C.butter; ctx.strokeText(word, 0, 10);
+    } else {
+      ctx.fillStyle = C.paper; ctx.fillText(word, 0, 10);
+    }
+    ctx.restore();
+    text(`PRINCIPLE ${String(idx + 1).padStart(2, '0')} / 12`, 960, 880, `500 26px ${MONO}`, C.coral, 'center');
+
+    const flash = prog(t, 1.95, 2.2);
+    if (flash > 0) { ctx.globalAlpha = eInCubic(flash); fill(C.paper); ctx.globalAlpha = 1; }
+  }
+
+  // ---------- shot 6: end card ----------
+  function shot6(t) {
+    fill(C.paper);
+    // emblem
+    const eb = eOutBack(prog(t, 0.2, 0.8));
+    if (eb > 0) {
+      ctx.beginPath(); ctx.arc(1520, 400, 190 * eb, 0, Math.PI * 2); ctx.fillStyle = C.cobalt; ctx.fill();
+      ctx.save(); ctx.translate(1520, 400); ctx.rotate(t * 1.2);
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = -Math.PI / 2 + k * Math.PI * 2 / 3;
+        const px = Math.cos(a) * 110 * eb, py = Math.sin(a) * 110 * eb;
+        k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      }
+      ctx.closePath(); ctx.fillStyle = C.butter; ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(1520 + Math.cos(t * 3) * 250, 400 + Math.sin(t * 3) * 250, 22 * eb, 0, Math.PI * 2);
+      ctx.fillStyle = C.coral; ctx.fill();
+    }
+
+    // name, masked per letter
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 200, 1300, 330); ctx.clip();
+    ctx.font = `800 280px ${DISPLAY}`;
+    let x = 150;
+    [...'Claude'].forEach((ch, i) => {
+      const w = ctx.measureText(ch).width;
+      const y = 490 + (1 - eOutExpo(prog(t, 0.05 + i * 0.05, 0.75 + i * 0.05))) * 330;
+      text(ch, x, y, `800 280px ${DISPLAY}`, C.ink);
+      x += w - 6;
+    });
+    ctx.restore();
+
+    const ul = eInOutCubic(prog(t, 0.5, 1.0));
+    ctx.fillStyle = C.coral; ctx.fillRect(158, 530, 880 * ul, 16);
+
+    const sub = eOutCubic(prog(t, 0.7, 1.1));
+    ctx.globalAlpha = sub;
+    text('Motion designer  ·  Showreel 2026', 158, 630 + (1 - sub) * 30, `500 56px ${DISPLAY}`, C.ink);
+    ctx.globalAlpha = 1;
+
+    const skills = ['Kinetic type', 'Shape & morph', 'Procedural systems', 'Timing & easing'];
+    ctx.font = `600 36px ${DISPLAY}`;
+    const xs = [];
+    skills.reduce((x, s) => { xs.push(x); return x + 44 + ctx.measureText(s).width + 90; }, 158);
+    skills.forEach((s, i) => {
+      const p = eOutCubic(prog(t, 1.0 + i * 0.12, 1.45 + i * 0.12));
+      if (p <= 0) return;
+      const sx = xs[i], sy = 770 + (1 - p) * 40;
+      ctx.globalAlpha = p;
+      ctx.fillStyle = [C.coral, C.butter, C.cobalt, C.ink][i];
+      ctx.beginPath();
+      if (i === 0) ctx.arc(sx + 12, sy - 12, 12, 0, Math.PI * 2);
+      else if (i === 1) { ctx.moveTo(sx + 12, sy - 26); ctx.lineTo(sx + 26, sy); ctx.lineTo(sx - 2, sy); ctx.closePath(); }
+      else if (i === 2) ctx.rect(sx, sy - 24, 24, 24);
+      else { ctx.moveTo(sx + 12, sy - 26); ctx.lineTo(sx + 26, sy - 12); ctx.lineTo(sx + 12, sy + 2); ctx.lineTo(sx - 2, sy - 12); ctx.closePath(); }
+      ctx.fill();
+      text(s, sx + 44, sy, `600 36px ${DISPLAY}`, C.ink);
+      ctx.globalAlpha = 1;
+    });
+
+    // keyframe track of the reel itself
+    const ty = 930, tx0 = 158, tx1 = 1762;
+    const tr = prog(t, 1.2, 1.6);
+    ctx.globalAlpha = tr;
+    ctx.strokeStyle = 'rgba(14,13,20,0.25)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(tx0, ty); ctx.lineTo(tx1, ty); ctx.stroke();
+    ctx.globalAlpha = 1;
+    SCENES.forEach((sc, i) => {
+      const p = eOutBack(prog(t, 1.3 + i * 0.08, 1.6 + i * 0.08));
+      if (p <= 0) return;
+      const kx = lerp(tx0, tx1, sc.a / DUR);
+      ctx.save(); ctx.translate(kx, ty); ctx.rotate(Math.PI / 4); ctx.scale(p, p);
+      ctx.fillStyle = C.ink; ctx.fillRect(-10, -10, 20, 20);
+      ctx.restore();
+    });
+    if (tr > 0) {
+      const phx = lerp(tx0, tx1, clamp(prog(t, 1.4, 2.5)));
+      ctx.fillStyle = C.coral; ctx.fillRect(phx - 2, ty - 30, 4, 60);
+    }
+
+    const out = prog(t, 2.55, 3.0);
+    if (out > 0) { ctx.globalAlpha = eInCubic(out); fill(C.ink); ctx.globalAlpha = 1; }
+  }
+
+  const SCENES = [
+    { a: 0, b: 1.8, name: 'Countdown slate', f: shot1 },
+    { a: 1.8, b: 4.4, name: 'Kinetic type', f: shot2 },
+    { a: 4.4, b: 7.2, name: 'Graph editor to morph', f: shot3 },
+    { a: 7.2, b: 9.8, name: 'Procedural dot field', f: shot4 },
+    { a: 9.8, b: 12, name: 'Principles of animation', f: shot5 },
+    { a: 12, b: 15, name: 'End card', f: shot6 },
+  ];
+
+  const pad = n => String(n).padStart(2, '0');
+  function timecode(t) {
+    const fr = Math.min(Math.floor(t * FPS), DUR * FPS - 1);
+    return `00:00:${pad(Math.floor(fr / FPS))}:${pad(fr % FPS)}`;
+  }
+  const sceneAt = t => SCENES.findIndex(s => t >= s.a && t < s.b);
+
+  function hud(t, si) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'difference';
+    const col = '#FFFFFF';
+    text(`TC ${timecode(t)}`, 72, 84, `500 24px ${MONO}`, col);
+    text('SHOWREEL 2026  ·  1920×1080  ·  30 FPS', W - 72, 84, `500 24px ${MONO}`, col, 'right');
+    ctx.strokeStyle = col; ctx.lineWidth = 2;
+    const ix = 36, iy = 30, L = 32;
+    [[ix, iy, 1, 1], [W - ix, iy, -1, 1], [ix, H - iy, 1, -1], [W - ix, H - iy, -1, -1]].forEach(([x, y, dx, dy]) => {
+      ctx.beginPath(); ctx.moveTo(x, y + dy * L); ctx.lineTo(x, y); ctx.lineTo(x + dx * L, y); ctx.stroke();
+    });
+    const bx0 = 60, bx1 = W - 60, by = 1040;
+    ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.fillRect(bx0, by, bx1 - bx0, 2);
+    ctx.globalAlpha = 1; ctx.fillRect(bx0, by - 1, (bx1 - bx0) * (t / DUR), 4);
+    SCENES.forEach(s => ctx.fillRect(lerp(bx0, bx1, s.a / DUR) - 1, by - 8, 2, 18));
+    text(`SHOT ${si + 1}/6  ${SCENES[si].name.toUpperCase()}`, 60, 1018, `500 20px ${MONO}`, col);
+    ctx.restore();
+  }
+
+  function render(t) {
+    const si = Math.max(0, sceneAt(t));
+    const sc = SCENES[si];
+    ctx.save(); sc.f(t - sc.a); ctx.restore();
+    hud(t, si);
+  }
+
+  // ---------- player ----------
+  const playBtn = document.getElementById('play');
+  const scrub = document.getElementById('scrub');
+  const tcEl = document.getElementById('tc');
+  const shotsEl = document.getElementById('shots');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = reduced ? 13.6 : 0, playing = !reduced, last = null;
+
+  const shotBtns = SCENES.map((s, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = `shot-${i + 1}`;
+    b.innerHTML = `<span class="when">${timecode(s.a)}</span><span class="what"></span>`;
+    b.querySelector('.what').textContent = s.name;
+    b.addEventListener('click', () => { t = s.a; });
+    li.appendChild(b); shotsEl.appendChild(li);
+    return b;
+  });
+
+  function setPlaying(p) { playing = p; playBtn.textContent = p ? 'Pause' : 'Play'; }
+  setPlaying(playing);
+  playBtn.addEventListener('click', () => setPlaying(!playing));
+  cv.addEventListener('click', () => setPlaying(!playing));
+  document.getElementById('restart').addEventListener('click', () => { t = 0; setPlaying(true); });
+  scrub.addEventListener('input', () => { t = parseFloat(scrub.value); setPlaying(false); });
+  document.getElementById('full').addEventListener('click', () => {
+    const el = document.querySelector('.stage');
+    try { const r = el.requestFullscreen && el.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+  });
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault(); setPlaying(!playing);
+    }
+  });
+
+  let lastScene = -1;
+  function frame(now) {
+    if (last !== null && playing) t = (t + Math.min(0.1, (now - last) / 1000)) % DUR;
+    last = now;
+    render(t);
+    scrub.value = t.toFixed(2);
+    tcEl.textContent = timecode(t);
+    const si = sceneAt(t);
+    if (si !== lastScene) {
+      shotBtns.forEach((b, i) => b.setAttribute('aria-current', i === si ? 'true' : 'false'));
+      lastScene = si;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  const fontsReady = Promise.all([
+    document.fonts.load(`800 100px "Bricolage Grotesque"`),
+    document.fonts.load(`600 100px "Bricolage Grotesque"`),
+    document.fonts.load(`500 20px "IBM Plex Mono"`),
+  ]).catch(() => {});
+  // ?render mode: skip the player loop so a script can draw exact frames (see render.mjs)
+  const renderMode = new URLSearchParams(location.search).has('render');
+  window.reel = {
+    DUR, FPS,
+    ready: Promise.race([fontsReady, new Promise(r => setTimeout(r, 1500))]).then(() => { buildMask(); }),
+    renderAt: time => render(time),
+  };
+  window.reel.ready.then(() => { if (!renderMode) requestAnimationFrame(frame); });
+})();
+</script>
